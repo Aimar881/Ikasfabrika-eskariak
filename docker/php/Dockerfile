@@ -49,5 +49,5 @@ CMD ["php-fpm"]
 
 ########## 4. Web zerbitzaria (nginx) ##########
 FROM nginx:1.27-alpine AS web
-COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=app /var/www/html/public /var/www/html/public

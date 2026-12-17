@@ -77,6 +77,23 @@ docker compose exec app php artisan eskariak:erabiltzailea --admin
 
 Al arrancar, el contenedor `app` cachea la configuración, ejecuta las migraciones y crea los 5 sailak (desactivable con `AUTO_MIGRATE=false`). Después, el administrador da de alta al resto de usuarios desde **Administrazioa**.
 
+### Puertos (conflicto con XAMPP, Apache, IIS…)
+
+Por defecto `web` usa los puertos **80** y **443** del equipo. Si ya están ocupados (típico en Windows con XAMPP/Apache o IIS), `docker compose up` falla con *port is already allocated*. Cambia los puertos en `.env`:
+
+```dotenv
+HTTP_PORT=8080
+HTTPS_PORT=8443
+APP_URL=https://localhost:8443
+```
+
+y vuelve a arrancar con `docker compose up -d`. La redirección de HTTP a HTTPS usa automáticamente `HTTPS_PORT`, así que `http://localhost:8080` lleva a `https://localhost:8443`. El navegador avisará del certificado autofirmado: es normal en local.
+
+### Windows
+
+- Usa **Docker Desktop** (con WSL 2) y ejecuta los comandos en **Git Bash** o en WSL.
+- `scripts/sortu-ziurtagiria.sh` funciona en Git Bash (desactiva la conversión de rutas de MSYS). Si no tienes `openssl`, ejecútalo dentro de WSL.
+
 ### phpMyAdmin
 
 Solo accesible desde el propio servidor. Desde tu equipo, con un túnel SSH:

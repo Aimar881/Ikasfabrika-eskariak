@@ -1,3 +1,4 @@
+# Txantiloia: nginx irudiak HTTPS_PORT ingurune-aldagaia ordezkatzen du abiaraztean (envsubst).
 # HTTP → HTTPS birbideraketa. /up osasun-egiaztapena HTTP bidez ere bai (barneko monitorizaziorako).
 server {
     listen 80;
@@ -10,7 +11,7 @@ server {
     }
 
     location / {
-        return 301 https://$host$request_uri;
+        return 301 https://$host:${HTTPS_PORT}$request_uri;
     }
 }
 

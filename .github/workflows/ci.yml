@@ -71,7 +71,7 @@ jobs:
             sleep 3
           done
           curl -fsk https://localhost:8443/saioa-hasi | grep -q "Saioa hasi"
-          curl -fs -o /dev/null -w "%{http_code}\n" http://localhost:8080/ | grep -q 301
+          curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" http://localhost:8080/eskariak | tee /dev/stderr | grep -q "^301 https://localhost:8443/eskariak$"
           docker compose exec -T app php artisan migrate:status
           docker compose exec -T app php artisan tinker --execute="echo App\Models\Saila::count();" | grep -q 5
 

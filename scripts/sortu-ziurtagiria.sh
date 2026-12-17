@@ -2,6 +2,9 @@
 # Ziurtagiri autosinatua sortzen du (garapenerako edo ikastetxeko CA bat izan arte).
 # Erabilera: scripts/sortu-ziurtagiria.sh [ostalari-izena]   (lehenetsia: eskariak.local)
 set -eu
+# Windows-eko Git Bash-ek (MSYS) "/CN=..." Windows bide bihurtzen du; hori saihestu.
+export MSYS_NO_PATHCONV=1
+export MSYS2_ARG_CONV_EXCL='*'
 IZENA="${1:-eskariak.local}"
 DIR="$(cd "$(dirname "$0")/.." && pwd)/docker/nginx/certs"
 mkdir -p "$DIR"
