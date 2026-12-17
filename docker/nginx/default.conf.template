@@ -1,0 +1,71 @@
+# Txantiloia: nginx irudiak HTTPS_PORT ingurune-aldagaia ordezkatzen du abiaraztean (envsubst).
+# HTTP → HTTPS birbideraketa. /up osasun-egiaztapena HTTP bidez ere bai (barneko monitorizaziorako).
+server {
+    listen 80;
+    server_name _;
+
+    location = /up {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+        fastcgi_pass app:9000;
+    }
+
+    location / {
+        return 301 https://$host:${HTTPS_PORT}$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name _;
+
+    ssl_certificate     /etc/nginx/certs/eskariak.crt;
+    ssl_certificate_key /etc/nginx/certs/eskariak.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache   shared:SSL:10m;
+    ssl_session_timeout 1d;
+
+    root /var/www/html/public;
+    index index.php;
+    charset utf-8;
+    server_tokens off;
+
+    # Eranskinak: 10 fitxategi × 10 MB + formularioa.
+    client_max_body_size 110m;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # Vite-k sortutako aktiboek hash-a dute izenean: cache luzea.
+    location /build/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
+    location = /favicon.svg { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    location ~ ^/index\.php(/|$) {
+        fastcgi_pass app:9000;
+        fastcgi_split_path_info ^(.+\.php)(/.*)$;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /var/www/html/public/index.php;
+        fastcgi_param DOCUMENT_ROOT /var/www/html/public;
+        fastcgi_param HTTPS on;
+        fastcgi_hide_header X-Powered-By;
+        fastcgi_read_timeout 120s;
+        internal;
+    }
+
+    # Beste .php fitxategirik ez da exekutatzen; fitxategi ezkutuak ere ez dira zerbitzatzen.
+    location ~ \.php$ { return 404; }
+    location ~ /\.(?!well-known) { deny all; }
+}
