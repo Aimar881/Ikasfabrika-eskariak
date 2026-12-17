@@ -1,0 +1,77 @@
+# IkasFabrika Eskariak — ekoizpenerako (Proxmox-eko makina birtuala) eta probetarako.
+# Abiarazi: docker compose up -d --build     (ikus README.md)
+name: eskariak
+
+services:
+  web:
+    build: { context: ., dockerfile: docker/php/Dockerfile, target: web }
+    image: ikasfabrika/eskariak-web:latest
+    restart: unless-stopped
+    depends_on:
+      app: { condition: service_started }
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./docker/nginx/certs:/etc/nginx/certs:ro
+    networks: [frontend]
+
+  app:
+    build: { context: ., dockerfile: docker/php/Dockerfile, target: app }
+    image: ikasfabrika/eskariak-app:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_CONNECTION: mariadb
+      DB_HOST: db
+      DB_PORT: 3306
+    depends_on:
+      db: { condition: service_healthy }
+    volumes:
+      # Eranskinak, saioak eta logak. Babeskopietan sartu behar da.
+      - storage:/var/www/html/storage
+    networks: [frontend, backend]
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE:-eskariak}
+      MARIADB_USER: ${DB_USERNAME:-eskariak}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD definitu .env fitxategian}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD definitu .env fitxategian}
+      MARIADB_AUTO_UPGRADE: "1"
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - dbdata:/var/lib/mysql
+    networks: [backend]
+    # Ez da atakarik argitaratzen: datu-basea sare barnean bakarrik.
+
+  phpmyadmin:
+    image: phpmyadmin:5.2
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PMA_HOST: db
+      PMA_ABSOLUTE_URI: http://localhost:${PMA_PORT:-8081}/
+      UPLOAD_LIMIT: 64M
+    # Localhost-en bakarrik: zerbitzaritik kanpo SSH tunel bidez erabili (ikus README).
+    ports:
+      - "127.0.0.1:${PMA_PORT:-8081}:80"
+    networks: [backend, pma]
+
+networks:
+  frontend:
+  backend:
+    internal: true
+  pma:
+
+volumes:
+  dbdata:
+  storage:
